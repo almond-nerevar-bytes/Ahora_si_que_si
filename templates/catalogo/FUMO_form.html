@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo_accion }} | FUMOFUMO{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{% url 'core:inicio' %}">Inicio</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'catalogo:gestion' %}">Gestión de inventario</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ titulo_accion }}</li>
+            </ol>
+        </nav>
+        <div class="card shadow-sm border-0 p-4 p-md-5">
+            <h1 class="h4 fw-bold mb-4">{{ titulo_accion }}</h1>
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                <div class="row g-3">
+                    {% for field in form.visible_fields %}
+                        <div class="{% if field.name == 'descripcion' or field.name == 'imagen' %}col-12{% elif field.name == 'activo' or field.name == 'destacado' %}col-md-6{% else %}col-md-6{% endif %}">
+                            {% if field.field.widget.input_type == 'checkbox' %}
+                                <div class="form-check form-switch mt-2">
+                                    {{ field }}
+                                    <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                </div>
+                            {% else %}
+                                <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                            {% endif %}
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{% url 'catalogo:gestion' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-danger fw-bold">{{ boton_texto }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

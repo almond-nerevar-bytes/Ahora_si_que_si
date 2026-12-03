@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Catálogo Fumo | FUMOFUMO World{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Catálogo Fumo</h1>
+        <p class="text-muted mb-0">{{ total_resultados }} producto{{ total_resultados|pluralize }} disponible{{ total_resultados|pluralize }}</p>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-5">
+        <label class="visually-hidden" for="catalog-search">Buscar Fumos</label>
+        <input id="catalog-search" type="search" name="q" value="{{ query_actual }}" class="form-control" placeholder="Nombre, fabricante o franquicia">
+    </div>
+    <div class="col-md-3">
+        <label class="visually-hidden" for="catalog-franchise">Franquicia</label>
+        <select id="catalog-franchise" name="franquicia" class="form-select">
+            <option value="">Todas las franquicias</option>
+            {% for valor, etiqueta in franquicias %}
+                <option value="{{ valor }}" {% if valor == franquicia_seleccionada %}selected{% endif %}>{{ etiqueta }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="visually-hidden" for="catalog-sort">Ordenar</label>
+        <select id="catalog-sort" name="orden" class="form-select">
+            <option value="recientes" {% if orden_actual == 'recientes' or orden_actual == '-fecha_creacion' %}selected{% endif %}>Más recientes</option>
+            <option value="precio_asc" {% if orden_actual == 'precio_asc' %}selected{% endif %}>Precio: menor a mayor</option>
+            <option value="precio_desc" {% if orden_actual == 'precio_desc' %}selected{% endif %}>Precio: mayor a menor</option>
+            <option value="nombre_asc" {% if orden_actual == 'nombre_asc' %}selected{% endif %}>Nombre</option>
+        </select>
+    </div>
+    <div class="col-md-1 d-grid">
+        <button type="submit" class="btn btn-danger" aria-label="Aplicar filtros"><i class="bi bi-search"></i></button>
+    </div>
+</form>
+
+<div class="row g-3">
+    {% for fumo in fumos %}
+        <div class="col-6 col-lg-4">
+            <article class="card h-100 border-0 shadow-sm">
+                <a href="{% url 'catalogo:detalle' fumo.slug %}" class="bg-light d-flex align-items-center justify-content-center p-3" style="height: 220px;">
+                    {% if fumo.imagen %}
+                        <img src="{{ fumo.imagen.url }}" alt="{{ fumo.nombre }}" class="img-fluid" style="max-height: 190px; object-fit: contain;">
+                    {% else %}
+                        <i class="bi bi-image text-muted display-4" aria-hidden="true"></i>
+                        <span class="visually-hidden">Imagen no disponible</span>
+                    {% endif %}
+                </a>
+                <div class="card-body d-flex flex-column">
+                    <span class="small text-muted">{{ fumo.franquicia }}</span>
+                    <h2 class="h6 fw-bold mt-1">{{ fumo.nombre }}</h2>
+                    <p class="small text-muted mb-2">{{ fumo.fabricante }}</p>
+                    <div class="mt-auto">
+                        <p class="fs-5 fw-bold text-danger mb-2">{{ fumo.precio_formateado }}</p>
+                        {% if fumo.en_stock %}
+                            <form method="post" action="{% url 'pedidos:agregar' fumo.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger w-100">Agregar al carrito</button>
+                            </form>
+                        {% else %}
+                            <button class="btn btn-secondary w-100" disabled>Agotado</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">No encontramos Fumos con esos filtros.</div>
+        </div>
+    {% endfor %}
+</div>
+
+{% if fumos.has_other_pages %}
+    <nav aria-label="Paginación del catálogo" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if fumos.has_previous %}
+                <li class="page-item"><a class="page-link" href="?q={{ query_actual|urlencode }}&franquicia={{ franquicia_seleccionada|urlencode }}&orden={{ orden_actual|urlencode }}&page={{ fumos.previous_page_number }}">Anterior</a></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">Página {{ fumos.number }} de {{ fumos.paginator.num_pages }}</span></li>
+            {% if fumos.has_next %}
+                <li class="page-item"><a class="page-link" href="?q={{ query_actual|urlencode }}&franquicia={{ franquicia_seleccionada|urlencode }}&orden={{ orden_actual|urlencode }}&page={{ fumos.next_page_number }}">Siguiente</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+{% endif %}
+
+<div id="api-status" class="small text-muted mt-3"></div>
+<script>
+fetch('/api/figuras/', {
+    method: 'GET',
+    headers: {'Accept': 'application/json'}
+})
+    .then(response => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+    })
+    .then(figuras => {
+        const estado = document.getElementById('api-status');
+        estado.textContent = 'API REST: ' + figuras.length + ' figuras disponibles.';
+    })
+    .catch(error => {
+        document.getElementById('api-status').textContent = 'API REST no disponible: ' + error.message;
+    });
+</script>
+{% endblock %}

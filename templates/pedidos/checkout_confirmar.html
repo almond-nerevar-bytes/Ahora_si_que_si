@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirmar compra | FUMOFUMO{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small bg-light p-2 border rounded-1">
+        <li class="breadcrumb-item"><a href="{% url 'core:inicio' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'pedidos:ver' %}">Carrito</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Confirmar compra</li>
+    </ol>
+</nav>
+<div class="card shadow-sm mx-auto" style="max-width: 760px;">
+    <div class="card-body p-4">
+        <h1 class="h4 fw-bold">Revisar y confirmar pedido</h1>
+        <p class="text-muted">Comprueba los productos y el total antes de procesar la compra.</p>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Producto</th><th class="text-center">Cantidad</th><th class="text-end">Subtotal</th></tr></thead>
+                <tbody>
+                    {% for item in items_carrito %}
+                    <tr><td>{{ item.nombre }}<small class="d-block text-muted">{{ item.fabricante }}</small></td><td class="text-center">{{ item.cantidad }}</td><td class="text-end">${{ item.subtotal|floatformat:0 }} CLP</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="text-end mb-3">
+            <div>Subtotal neto: <strong>${{ subtotal|floatformat:0 }} CLP</strong></div>
+            <div>IVA (19%): <strong>${{ iva|floatformat:0 }} CLP</strong></div>
+            <div class="fs-5">Total: <strong class="text-danger">${{ total|floatformat:0 }} CLP</strong></div>
+        </div>
+        {% if hay_stock_suficiente %}
+            <form method="post" action="{% url 'pedidos:checkout' %}" class="d-flex justify-content-end gap-2">
+                {% csrf_token %}
+                <a class="btn btn-outline-secondary" href="{% url 'pedidos:ver' %}">Volver al carrito</a>
+                <button class="btn btn-danger fw-bold" type="submit">Confirmar y procesar compra</button>
+            </form>
+        {% else %}
+            <div class="alert alert-danger">No hay stock suficiente para todas las cantidades. Vuelve al carrito para ajustarlas.</div>
+            <a class="btn btn-outline-secondary" href="{% url 'pedidos:ver' %}">Volver al carrito</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

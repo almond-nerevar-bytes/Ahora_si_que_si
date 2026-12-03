@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestión de Inventario Fumo | FUMOFUMO World 🇨🇱{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+    <div>
+        <h1 class="h4 fw-bold mb-1 text-dark">
+            <span class="text-danger me-1">■</span> Gestión de Inventario Fumo 🇨🇱
+        </h1>
+        <p class="text-muted small mb-0">Panel de control de stock, precios y administración de peluches en Chile.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'catalogo:crear' %}" class="btn btn-danger btn-sm fw-bold px-3">
+            <i class="bi bi-plus-circle me-1"></i>Registrar Nuevo Fumo
+        </a>
+        <a href="{% url 'catalogo:api' %}" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-braces me-1"></i>Consola API CRUD
+        </a>
+        <a href="/admin/" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-gear me-1"></i>Administración Django
+        </a>
+    </div>
+</div>
+
+<div class="card border rounded-1 p-3 mb-4 bg-light shadow-none">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-10">
+            <input type="text" name="q" class="form-control form-control-sm rounded-1" placeholder="Buscar por nombre, fabricante (Gift) o franquicia..." value="{{ query }}">
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-danger btn-sm rounded-1 fw-bold">Buscar Fumo</button>
+        </div>
+    </form>
+</div>
+
+<div class="card border rounded-1 shadow-none bg-white mb-4">
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0 small">
+            <thead class="table-dark text-uppercase" style="font-size: 0.75rem; background-color: #2b2b2b;">
+                <tr>
+                    <th scope="col" style="width: 60px;">ID</th>
+                    <th scope="col" style="width: 60px;">Foto</th>
+                    <th scope="col">Nombre del Fumo</th>
+                    <th scope="col">Línea</th>
+                    <th scope="col">Fabricante</th>
+                    <th scope="col">Precio</th>
+                    <th scope="col">Stock</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" class="text-end" style="width: 130px;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fumo in fumos %}
+                <tr>
+                    <td class="text-muted fw-bold">#{{ fumo.id }}</td>
+                    <td>
+                        {% if fumo.imagen %}
+                            <img src="{{ fumo.imagen.url }}" alt="{{ fumo.nombre }}" class="border rounded-0" style="width: 40px; height: 40px; object-fit: cover;">
+                        {% else %}
+                            <div class="bg-light border text-center d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                <i class="bi bi-image text-muted"></i>
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'catalogo:detalle' fumo.slug %}" class="fw-bold text-dark text-decoration-none">
+                            {{ fumo.nombre }}
+                        </a>
+                        {% if fumo.destacado %}
+                            <span class="badge bg-danger text-white rounded-0 ms-1" style="font-size: 0.6rem;">Destacado</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-light text-dark border rounded-0">{{ fumo.franquicia }}</span></td>
+                    <td class="text-muted">{{ fumo.fabricante }}</td>
+                    <td class="fw-bold text-danger">{{ fumo.precio_formateado }}</td>
+                    <td>
+                        {% if fumo.en_stock %}
+                            <span class="text-success fw-bold">Disponibles ({{ fumo.stock }})</span>
+                        {% else %}
+                            <span class="text-danger">Agotado</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if fumo.activo %}
+                            <span class="text-success">Activo</span>
+                        {% else %}
+                            <span class="text-muted">Oculto</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'catalogo:editar' fumo.id %}" class="btn btn-outline-secondary rounded-0 border-end-0" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'catalogo:eliminar' fumo.id %}" class="btn btn-outline-danger rounded-0" title="Eliminar">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="text-center py-4 text-muted">
+                        No hay Fumos registrados en el inventario.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if fumos.has_other_pages %}
+    <div class="card-footer bg-light py-2">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            {% if fumos.has_previous %}
+                <li class="page-item"><a class="page-link text-dark" href="?page={{ fumos.previous_page_number }}{% if query %}&q={{ query }}{% endif %}">Anterior</a></li>
+            {% endif %}
+            {% for i in fumos.paginator.page_range %}
+                <li class="page-item {% if fumos.number == i %}active{% endif %}">
+                    <a class="page-link {% if fumos.number == i %}bg-danger border-danger text-white{% else %}text-dark{% endif %}" href="?page={{ i }}{% if query %}&q={{ query }}{% endif %}">{{ i }}</a>
+                </li>
+            {% endfor %}
+            {% if fumos.has_next %}
+                <li class="page-item"><a class="page-link text-dark" href="?page={{ fumos.next_page_number }}{% if query %}&q={{ query }}{% endif %}">Siguiente</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

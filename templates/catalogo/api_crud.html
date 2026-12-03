@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}Consola API CRUD | FUMOFUMO{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Consola API REST con JWT</h1>
+        <p class="text-muted small mb-0">Consume GET, POST, PUT, PATCH y DELETE desde el navegador.</p>
+    </div>
+    <a href="{% url 'catalogo:gestion' %}" class="btn btn-outline-secondary btn-sm">Volver a gestión</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm p-3">
+            <h2 class="h6 fw-bold">Iniciar sesión JWT</h2>
+            <form id="login-api" class="vstack gap-2">
+                <input class="form-control" name="username" placeholder="Usuario" autocomplete="username" required>
+                <input class="form-control" name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+                <button class="btn btn-danger" type="submit">Obtener token</button>
+            </form>
+        </div>
+        <div class="card border-0 shadow-sm p-3 mt-3">
+            <h2 class="h6 fw-bold">Crear figura</h2>
+            <form id="crear-api" class="vstack gap-2">
+                <select class="form-select" name="franquicia"><option>Touhou</option><option>Uma Musume</option></select>
+                <input class="form-control" name="nombre" placeholder="Nombre" required>
+                <input class="form-control" name="personaje" placeholder="Personaje" required>
+                <input class="form-control" name="fabricante" value="Gift">
+                <input class="form-control" name="precio" type="number" min="0" value="10000" required>
+                <input class="form-control" name="stock" type="number" min="0" value="1" required>
+                <button class="btn btn-dark" type="submit">POST /api/figuras/</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold mb-0">Actualizar o eliminar una figura</h2>
+                <button id="listar-api" class="btn btn-outline-danger btn-sm">GET /api/figuras/</button>
+            </div>
+            <div class="row g-2">
+                <div class="col-md-3"><input id="api-id" class="form-control" type="number" min="1" placeholder="ID"></div>
+                <div class="col-md-4"><input id="api-nombre" class="form-control" placeholder="Nuevo nombre"></div>
+                <div class="col-md-2"><input id="api-stock" class="form-control" type="number" min="0" placeholder="Stock"></div>
+                <div class="col-md-3 d-grid gap-1">
+                    <button id="put-api" class="btn btn-outline-dark btn-sm">PUT</button>
+                    <button id="patch-api" class="btn btn-outline-primary btn-sm">PATCH</button>
+                    <button id="delete-api" class="btn btn-outline-danger btn-sm">DELETE</button>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive card border-0 shadow-sm">
+            <table class="table table-striped align-middle mb-0">
+                <thead><tr><th>ID</th><th>Nombre</th><th>Franquicia</th><th>Stock</th><th>Precio</th></tr></thead>
+                <tbody id="api-listado"><tr><td colspan="5" class="text-muted text-center py-4">Sin datos cargados.</td></tr></tbody>
+            </table>
+        </div>
+        <pre id="api-salida" class="bg-dark text-white small p-3 mt-3 rounded" style="min-height: 100px;"></pre>
+    </div>
+</div>
+
+<script>
+(() => {
+    let accessToken = '';
+    const salida = document.getElementById('api-salida');
+    const autorizado = () => accessToken
+        ? {'Authorization': `Bearer ${accessToken}`}
+        : {};
+
+    function mostrar(value) {
+        salida.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+    }
+
+    async function apiFetch(url, options = {}) {
+        const headers = {'Accept': 'application/json', ...autorizado(), ...(options.headers || {})};
+        const response = await fetch(url, {...options, headers});
+        let body = null;
+        if (response.status !== 204) body = await response.json();
+        if (!response.ok) throw new Error(JSON.stringify(body || {status: response.status}, null, 2));
+        return body;
+    }
+
+    document.getElementById('login-api').addEventListener('submit', async event => {
+        event.preventDefault();
+        const datos = new FormData(event.currentTarget);
+        try {
+            const respuesta = await fetch('/api/token/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                body: JSON.stringify({username: datos.get('username'), password: datos.get('password')})
+            });
+            const cuerpo = await respuesta.json();
+            if (!respuesta.ok) throw new Error(JSON.stringify(cuerpo, null, 2));
+            accessToken = cuerpo.access;
+            mostrar({mensaje: 'Token JWT obtenido.', access: '*** oculto ***', refresh: '*** obtenido ***'});
+        } catch (error) { mostrar(error.message); }
+    });
+
+    async function listar() {
+        try {
+            const figuras = await apiFetch('/api/figuras/');
+            document.getElementById('api-listado').innerHTML = figuras.map(figura => `
+                <tr>
+                    <td>${figura.id}</td><td>${figura.nombre}</td><td>${figura.franquicia}</td>
+                    <td>${figura.stock}</td><td>${figura.precio}</td>
+                </tr>`).join('');
+            mostrar(figuras);
+        } catch (error) { mostrar(error.message); }
+    }
+
+    document.getElementById('listar-api').addEventListener('click', listar);
+
+    document.getElementById('crear-api').addEventListener('submit', async event => {
+        event.preventDefault();
+        const datos = new FormData(event.currentTarget);
+        try {
+            const creada = await apiFetch('/api/figuras/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    franquicia: datos.get('franquicia'),
+                    nombre: datos.get('nombre'),
+                    personaje: datos.get('personaje'),
+                    fabricante: datos.get('fabricante'),
+                    precio: datos.get('precio'),
+                    stock: datos.get('stock'),
+                    activo: true,
+                    destacado: false
+                })
+            });
+            mostrar(creada);
+            await listar();
+            event.currentTarget.reset();
+        } catch (error) { mostrar(error.message); }
+    });
+
+    async function actualizar(method) {
+        const id = document.getElementById('api-id').value;
+        if (!id) return mostrar('Ingresa el ID de la figura.');
+        const nombre = document.getElementById('api-nombre').value;
+        const stock = document.getElementById('api-stock').value;
+        const cuerpo = method === 'PUT'
+            ? {franquicia: 'Touhou', nombre: nombre || 'Figura actualizada', personaje: 'Personaje', fabricante: 'Gift', precio: '10000', stock: stock === '' ? 0 : stock, activo: true, destacado: false}
+            : {...(nombre ? {nombre} : {}), ...(stock === '' ? {} : {stock: Number(stock)})};
+        try {
+            const actualizada = await apiFetch(`/api/figuras/${id}/`, {
+                method,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(cuerpo)
+            });
+            mostrar(actualizada);
+            await listar();
+        } catch (error) { mostrar(error.message); }
+    }
+
+    document.getElementById('put-api').addEventListener('click', () => actualizar('PUT'));
+    document.getElementById('patch-api').addEventListener('click', () => actualizar('PATCH'));
+    document.getElementById('delete-api').addEventListener('click', async () => {
+        const id = document.getElementById('api-id').value;
+        if (!id) return mostrar('Ingresa el ID de la figura.');
+        if (!confirm('¿Eliminar esta figura mediante DELETE?')) return;
+        try {
+            await apiFetch(`/api/figuras/${id}/`, {method: 'DELETE'});
+            mostrar({mensaje: 'Figura eliminada.', id: Number(id)});
+            await listar();
+        } catch (error) { mostrar(error.message); }
+    });
+})();
+</script>
+{% endblock %}

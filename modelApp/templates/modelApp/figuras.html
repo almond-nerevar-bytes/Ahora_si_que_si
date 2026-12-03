@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Catálogo FUMOFUMO{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="alert alert-dark display-5 text-center">
+        <img src="{% static 'imagenes/logo.png' %}" width="80px" alt="Fumofumo Logo" class="me-3">
+        Listado de Figuras FUMO
+    </div>
+
+    <div class="d-flex justify-content-end mb-3">
+        <a href="{% url 'fumofumo:agregar' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i> Agregar Nueva Figura
+        </a>
+    </div>
+
+    {% if figuras %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Id</th>
+                    <th>Imagen</th>
+                    <th>Nombre / Personaje</th>
+                    <th>Franquicia</th>
+                    <th>Precio</th>
+                    <th>Stock</th>
+                    <th class="text-center">Opciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fig in figuras %}
+                <tr>
+                    <td scope="row"><strong>#{{ fig.id }}</strong></td>
+                    <td>
+                        {% if fig.imagen %}
+                            <img src="{{ fig.imagen.url }}" alt="{{ fig.nombre }}" width="50" class="img-thumbnail rounded">
+                        {% else %}
+                            <img src="{% static 'imagenes/no-image.png' %}" alt="Sin imagen" width="50" class="img-thumbnail rounded">
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ fig.nombre }}</strong><br><small>{{ fig.personaje }}</small></td>
+                    <td><span class="badge bg-info text-dark">{{ fig.franquicia }}</span></td>
+                    <td>${{ fig.precio }}</td>
+                    <td>
+                        {% if fig.stock > 0 %}
+                            <span class="badge bg-success">{{ fig.stock }} un.</span>
+                        {% else %}
+                            <span class="badge bg-danger">Agotado</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <a href="{% url 'fumofumo:editar' fig.id %}" class="btn btn-success btn-sm me-1" title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a href="{% url 'fumofumo:eliminar' fig.id %}" class="btn btn-danger btn-sm" onclick="return confirm('¿Seguro que deseas eliminar esta figura?');" title="Eliminar">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center">
+        <i class="bi bi-info-circle me-2"></i>No hay Figuras Fumo registradas en la tienda.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio | FumoShop Chile 🇨🇱 - Peluches Fumo{% endblock %}
+
+{% block content %}
+<div class="p-4 mb-4 rounded-0 bg-white border shadow-none">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge bg-danger rounded-0 text-uppercase">Aviso Oficial ᗜᴗᗜ</span>
+                <span class="text-muted small">Importadores directos de mercancía original desde Japón.</span>
+            </div>
+            <h1 class="h3 fw-bold text-dark mb-2">Tienda Especializada en Peluches Fumo (Touhou & Uma Musume)</h1>
+            <p class="text-secondary small mb-3">
+                Stock disponible en Santiago, Chile. Productos 100% originales de Gift y distribuidores autorizados japoneses. Envíos seguros a todo el país.
+            </p>
+            <div class="d-flex gap-2">
+                <a href="{% url 'catalogo:lista' %}" class="btn btn-danger btn-sm rounded-0 fw-bold px-3">
+                    <i class="bi bi-grid me-1"></i>Ver Catálogo Completo
+                </a>
+                <a href="{% url 'core:nosotros' %}" class="btn btn-outline-dark btn-sm rounded-0">
+                    Sobre Nosotros ᗜᴗᗜ
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-4 text-center d-none d-lg-block border-start">
+            <div class="display-4 text-danger mb-1">🇯🇵 ⇄ 🇨🇱</div>
+            <small class="text-muted fw-bold">Gensokyo/Tracen a Chile Express</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-2 mb-4 text-center">
+    <div class="col-md-4">
+        <div class="p-3 bg-white border rounded-0 small">
+            <span class="fw-bold text-dark d-block mb-1">■ 100% Originales Gift</span>
+            <span class="text-muted">Importados directamente desde Japón sin intermediarios falsos.</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 bg-white border rounded-0 small">
+            <span class="fw-bold text-dark d-block mb-1">■ Embalaje Seguro Anti-Daños</span>
+            <span class="text-muted">Cajas bien empaquetadas y cuidadas durante el transito nacional.</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 bg-white border rounded-0 small">
+            <span class="fw-bold text-dark d-block mb-1">■ Despachos a Todo Chile 🇨🇱</span>
+            <span class="text-muted">Envíos rápidos a regiones mediante Starken / Chilexpress.</span>
+        </div>
+    </div>
+</div>
+
+{% if franquicias %}
+<div class="mb-4">
+    <h2 class="h5 fw-bold text-dark mb-2 border-bottom pb-2"><span class="text-danger">■</span> Líneas y Franquicias</h2>
+    <div class="row g-2">
+        {% for valor, etiqueta in franquicias %}
+        <div class="col-6 col-md-3">
+            <a href="{% url 'catalogo:lista' %}?franquicia={{ valor|urlencode }}" class="text-decoration-none">
+                <div class="card border rounded-0 p-2 text-center bg-white shadow-none h-100">
+                    <span class="fw-bold text-dark small">{{ etiqueta }}</span>
+                    <span class="text-muted" style="font-size: 0.75rem;">Ver catálogo</span>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
+        <h2 class="h5 fw-bold text-dark mb-0"><span class="text-danger">■</span> Peluches Fumo Destacados</h2>
+        <a href="{% url 'catalogo:lista' %}" class="small text-decoration-none text-secondary">Ver todo →</a>
+    </div>
+
+    <div class="row g-3">
+        {% for fumo in destacadas %}
+        <div class="col-md-3 col-6">
+            <div class="card h-100 border rounded-0 shadow-none bg-white">
+                <div class="bg-light text-center p-2 border-bottom position-relative" style="height: 180px; display: flex; align-items: center; justify-content: center;">
+                    {% if fumo.imagen %}
+                        <img src="{{ fumo.imagen.url }}" alt="{{ fumo.nombre }}" style="max-height: 160px; object-fit: contain;">
+                    {% else %}
+                        <i class="bi bi-image text-muted fs-1"></i>
+                    {% endif %}
+                    {% if fumo.destacado %}
+                        <span class="position-absolute top-0 start-0 badge bg-danger rounded-0 m-1" style="font-size: 0.6rem;">HOT</span>
+                    {% endif %}
+                </div>
+
+                <div class="card-body p-2 d-flex flex-column justify-content-between small">
+                    <div>
+                        <div class="text-muted" style="font-size: 0.7rem;">{{ fumo.fabricante }}</div>
+                        <div class="fw-bold text-dark text-truncate mb-1" title="{{ fumo.nombre }}">{{ fumo.nombre }}</div>
+                    </div>
+                    <div>
+                        <div class="text-danger fw-bold mb-2">{{ fumo.precio_formateado }}</div>
+                        <div class="d-grid gap-1">
+                            <a href="{% url 'catalogo:detalle' fumo.slug %}" class="btn btn-outline-dark btn-sm rounded-0 py-0" style="font-size: 0.75rem;">Detalles</a>
+                            {% if fumo.en_stock %}
+                                <form method="post" action="{% url 'pedidos:agregar' fumo.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger btn-sm rounded-0 py-0" style="font-size: 0.75rem; background-color: #d9381e;">Comprar</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-4 bg-white border rounded-0">
+            <p class="text-muted small mb-0">No hay elementos destacados por el momento.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
